@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <title>Faust-Quiz</title>
+  <style>
+    :root {
+      --bg: #111827;
+      --card: #1f2937;
+      --text: #f9fafb;
+      --muted: #cbd5e1;
+      --accent: #f59e0b;
+      --good: #22c55e;
+      --bad: #ef4444;
+      --border: #374151;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #0f172a, #111827);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 32px 16px 48px;
+    }
+
+    .header {
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+      font-size: 2.2rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin: 0 auto;
+      max-width: 760px;
+    }
+
+    .card {
+      background: rgba(31, 41, 55, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+      margin-bottom: 18px;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.15);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.92rem;
+    }
+
+    .question {
+      font-size: 1.25rem;
+      margin: 10px 0 18px;
+    }
+
+    .answers {
+      display: grid;
+      gap: 12px;
+    }
+
+    button.answer-btn,
+    button.control-btn {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: #111827;
+      color: var(--text);
+      font-size: 1rem;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    button.answer-btn:hover,
+    button.control-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+
+    button.answer-btn.correct {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: var(--good);
+    }
+
+    button.answer-btn.wrong {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: var(--bad);
+    }
+
+    button.answer-btn:disabled {
+      cursor: default;
+      opacity: 0.96;
+    }
+
+    .feedback {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.75);
+      display: none;
+    }
+
+    .feedback.show {
+      display: block;
+    }
+
+    .feedback.good {
+      border-color: rgba(34, 197, 94, 0.7);
+    }
+
+    .feedback.bad {
+      border-color: rgba(239, 68, 68, 0.7);
+    }
+
+    .explanation {
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .reflection {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+    }
+
+    .reflection textarea {
+      margin-top: 10px;
+      width: 100%;
+      min-height: 120px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--text);
+      padding: 12px;
+      font: inherit;
+      resize: vertical;
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .controls button {
+      flex: 1 1 180px;
+      text-align: center;
+    }
+
+    .score-box {
+      text-align: center;
+    }
+
+    .score-box h2 {
+      margin-top: 0;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      h1 {
+        font-size: 1.8rem;
+      }
+
+      .question {
+        font-size: 1.1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1>Faust-Quiz</h1>
+      <p class="subtitle">
+        Erst kommen inhaltliche Fragen zur Handlung und zu den Figuren. Spaeter wird es offener:
+        Dann geht es um Deutung, Verantwortung und eigene Gedanken zur Lektuere.
+      </p>
+    </header>
+
+    <main id="app"></main>
+
+    <p class="footer-note">
+      Fuer GitHub Pages geeignet. Wichtig fuer Umlaute: Diese Datei als <strong>UTF-8</strong> speichern.
+    </p>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        type: "mc",
+        phase: "Inhalt",
+        question: "Warum ist Faust zu Beginn der Handlung unzufrieden?",
+        answers: [
+          "Weil er nichts gelernt hat und keine Buecher besitzt.",
+          "Weil er trotz seines grossen Wissens keinen tieferen Sinn gefunden hat.",
+          "Weil er aus der Stadt verbannt wurde.",
+          "Weil Gretchen ihn bereits verlassen hat."
+        ],
+        correct: 1,
+        explanation: "Faust hat viele Wissenschaften studiert, fuehlt sich aber leer und verzweifelt, weil Wissen allein ihn nicht erfuellt."
+      },
+      {
+        type: "mc",
+        phase: "Inhalt",
+        question: "Mit wem schliesst Faust den folgenreichen Pakt?",
+        answers: [
+          "Mit Valentin",
+          "Mit Wagner",
+          "Mit Mephisto",
+          "Mit Gretchen"
+        ],
+        correct: 2,
+        explanation: "Mephisto verspricht Faust neue Erfahrungen. Im Gegenzug gehoert Fausts Seele ihm, wenn Faust den vollkommenen Augenblick festhalten will."
+      },
+      {
+        type: "mc",
+        phase: "Inhalt",
+        question: "Wann soll Faust laut Pakt seine Seele verlieren?",
+        answers: [
+          "Wenn er all sein Wissen vergessen hat.",
+          "Wenn er Gretchen heiratet.",
+          "Wenn er einen vollkommen gluecklichen Augenblick erlebt und ihn festhalten will.",
+          "Wenn er die Stadt verlaesst."
+        ],
+        correct: 2,
+        explanation: "Der entscheidende Satz lautet sinngemaess: Wenn Faust sagt „Verweile doch, du bist so schoen“, gehoert seine Seele Mephisto."
+      },
+      {
+        type: "mc",
+        phase: "Inhalt",
+        question: "Welcher Figur begegnet Faust auf seinem Weg in die Welt der Verfuehrung?",
+        answers: [
+          "Marthe",
+          "Gretchen",
+          "Helena",
+          "Martha"
+        ],
+        correct: 1,
+        explanation: "Faust begegnet Gretchen und verliebt sich sofort in sie."
+      },
+      {
+        type: "mc",
+        phase: "Inhalt",
+        question: "Welche Folgen hat Gretchens Beziehung zu Faust?",
+        answers: [
+          "Sie wird Koenigin.",
+          "Sie reist mit Faust ins Ausland.",
+          "Sie geraet in Schuld, gesellschaftliche Ausgrenzung und Verzweiflung.",
+          "Sie gewinnt Reichtum und Ansehen."
+        ],
+        correct: 2,
+        explanation: "Gretchen wird schwanger, ihre Mutter stirbt durch das Schlafmittel, Valentin wird getoetet, und Gretchen endet im Kerker."
+      },
+      {
+        type: "mc",
+        phase: "Inhalt",
+        question: "Wie reagiert Gretchen im Kerker auf Fausts Rettungsversuch?",
+        answers: [
+          "Sie flieht sofort mit ihm.",
+          "Sie lehnt die Flucht ab und vertraut auf Gottes Gnade.",
+          "Sie fordert Mephisto zum Kampf heraus.",
+          "Sie verraet Faust an die Wachen."
+        ],
+        correct: 1,
+        explanation: "Gretchen erkennt ihre Schuld, nimmt Verantwortung an und hofft auf Erloesung statt auf Flucht."
+      },
+      {
+        type: "mc",
+        phase: "Inhalt",
+        question: "Welcher Schauplatz gehoert laut den Unterlagen zu den wichtigen Orten der Lektuere?",
+        answers: [
+          "Ein Koenigspalast",
+          "Ein Schiff",
+          "Der Kerker",
+          "Ein Gerichtssaal in Rom"
+        ],
+        correct: 2,
+        explanation: "Zu den wichtigen Schauplaetzen gehoeren unter anderem Fausts Studierzimmer, Gretchens Zuhause, die Kirche und der Kerker."
+      },
+      {
+        type: "mc",
+        phase: "Inhalt",
+        question: "Wofuer steht Mephisto in der Lektuere besonders?",
+        answers: [
+          "Fuer Zweifel, Versuchung und Verneinung",
+          "Fuer goettliche Gnade",
+          "Fuer familiaere Geborgenheit",
+          "Fuer wissenschaftliche Ordnung"
+        ],
+        correct: 0,
+        explanation: "Mephisto verkoerpert Versuchung, Skepsis und die Bereitschaft, Moral und Ideale infrage zu stellen."
+      },
+      {
+        type: "mc",
+        phase: "Denken",
+        question: "Welche Aussage trifft ein zentrales Thema von „Faust“ am besten?",
+        answers: [
+          "Wissen allein genuegt immer, um gluecklich zu werden.",
+          "Persoenliches Streben ohne Verantwortung kann fuer andere zerstoererisch werden.",
+          "Die Gesellschaft ist immer gerecht.",
+          "Schuld kann nie vergeben werden."
+        ],
+        correct: 1,
+        explanation: "Die Unterlagen betonen, dass Fausts Streben Folgen fuer andere Menschen hat, besonders fuer Gretchen."
+      },
+      {
+        type: "mc",
+        phase: "Denken",
+        question: "Was kritisiert Goethes „Faust“ an der Gesellschaft besonders deutlich?",
+        answers: [
+          "Dass alle Menschen dieselben Chancen haben.",
+          "Dass Wissenschaft verboten wird.",
+          "Dass Maenner und Frauen oft unterschiedlich streng beurteilt werden.",
+          "Dass Religion keine Rolle mehr spielt."
+        ],
+        correct: 2,
+        explanation: "Gretchens Geschichte zeigt gesellschaftliche Doppelmoral: Faust bleibt vergleichsweise frei, Gretchen wird hart verurteilt."
+      },
+      {
+        type: "mc",
+        phase: "Denken",
+        question: "Warum ist Gretchen am Ende eine so wichtige Gegenfigur zu Faust?",
+        answers: [
+          "Weil sie denselben Weg wie Mephisto geht.",
+          "Weil sie keine Verantwortung uebernimmt.",
+          "Weil sie Schuld erkennt, Reue zeigt und auf Erloesung hofft.",
+          "Weil sie die Wissenschaft besiegt."
+        ],
+        correct: 2,
+        explanation: "Im Unterschied zu Faust reflektiert Gretchen ihre Schuld und sucht nicht bloss den Ausweg, sondern auch innere Wahrheit."
+      },
+      {
+        type: "reflection",
+        phase: "Offene Frage",
+        question: "Wie weit darf ein Mensch gehen, um Wissen, Glueck oder Sinn zu finden? Begruende deine Meinung mit Bezug zu Faust.",
+        placeholder: "Schreibe hier deine eigene Antwort..."
+      },
+      {
+        type: "reflection",
+        phase: "Offene Frage",
+        question: "Ist Faust eher Taeter, Suchender oder beides? Begruende deine Sicht mit mindestens zwei Gedanken aus der Handlung.",
+        placeholder: "Schreibe hier deine eigene Antwort..."
+      },
+      {
+        type: "reflection",
+        phase: "Offene Frage",
+        question: "Was macht Gretchen zu einer tragischen Figur? Denke an Liebe, Schuld, Gesellschaft und Religion.",
+        placeholder: "Schreibe hier deine eigene Antwort..."
+      },
+      {
+        type: "reflection",
+        phase: "Offene Frage",
+        question: "Welche Frage aus „Faust“ ist heute noch aktuell? Erklaere, warum sie auch fuer die Gegenwart wichtig bleibt.",
+        placeholder: "Schreibe hier deine eigene Antwort..."
+      }
+    ];
+
+    let currentIndex = 0;
+    let score = 0;
+    const app = document.getElementById("app");
+
+    function escapeHtml(text) {
+      return text
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function renderQuestion() {
+      const q = questions[currentIndex];
+
+      if (!q) {
+        renderResult();
+        return;
+      }
+
+      if (q.type === "mc") {
+        app.innerHTML = `
+          <section class="card">
+            <div class="meta">
+              <span class="badge">${q.phase}</span>
+              <span class="small">Frage ${currentIndex + 1} von ${questions.length}</span>
+            </div>
+            <div class="question">${escapeHtml(q.question)}</div>
+            <div class="answers">
+              ${q.answers.map((answer, index) => `
+                <button class="answer-btn" data-index="${index}">
+                  ${String.fromCharCode(65 + index)}. ${escapeHtml(answer)}
+                </button>
+              `).join("")}
+            </div>
+            <div id="feedback" class="feedback">
+              <strong id="feedback-title"></strong>
+              <div id="feedback-text" class="explanation"></div>
+            </div>
+            <div class="controls">
+              <button id="nextBtn" class="control-btn" style="display:none;">Naechste Frage</button>
+            </div>
+          </section>
+        `;
+
+        const answerButtons = document.querySelectorAll(".answer-btn");
+        const feedback = document.getElementById("feedback");
+        const feedbackTitle = document.getElementById("feedback-title");
+        const feedbackText = document.getElementById("feedback-text");
+        const nextBtn = document.getElementById("nextBtn");
+
+        answerButtons.forEach(btn => {
+          btn.addEventListener("click", () => {
+            const selected = Number(btn.dataset.index);
+            const isCorrect = selected === q.correct;
+
+            answerButtons.forEach((button, i) => {
+              button.disabled = true;
+              if (i === q.correct) button.classList.add("correct");
+              if (i === selected && !isCorrect) button.classList.add("wrong");
+            });
+
+            if (isCorrect) {
+              score++;
+              feedback.className = "feedback show good";
+              feedbackTitle.textContent = "Richtig";
+            } else {
+              feedback.className = "feedback show bad";
+              feedbackTitle.textContent = "Nicht ganz";
+            }
+
+            feedbackText.textContent = q.explanation;
+            nextBtn.style.display = "block";
+          });
+        });
+
+        nextBtn.addEventListener("click", () => {
+          currentIndex++;
+          renderQuestion();
+        });
+      } else {
+        app.innerHTML = `
+          <section class="card">
+            <div class="meta">
+              <span class="badge">${q.phase}</span>
+              <span class="small">Frage ${currentIndex + 1} von ${questions.length}</span>
+            </div>
+            <div class="question">${escapeHtml(q.question)}</div>
+            <div class="reflection">
+              <label for="reflectionBox"><strong>Deine Ueberlegung:</strong></label>
+              <textarea id="reflectionBox" placeholder="${escapeHtml(q.placeholder)}"></textarea>
+            </div>
+            <div class="controls">
+              <button id="saveNextBtn" class="control-btn">Weiter</button>
+            </div>
+          </section>
+        `;
+
+        document.getElementById("saveNextBtn").addEventListener("click", () => {
+          currentIndex++;
+          renderQuestion();
+        });
+      }
+    }
+
+    function renderResult() {
+      const mcCount = questions.filter(q => q.type === "mc").length;
+      let text = "";
+
+      if (score === mcCount) {
+        text = "Sehr stark. Du hast die inhaltlichen Fragen vollstaendig sicher geloest.";
+      } else if (score >= Math.ceil(mcCount * 0.7)) {
+        text = "Gute Leistung. Die Handlung und die zentralen Themen sitzen schon ziemlich gut.";
+      } else if (score >= Math.ceil(mcCount * 0.4)) {
+        text = "Solide Basis. Schau dir vor allem die Beziehungen zwischen Streben, Schuld und Verantwortung noch einmal an.";
+      } else {
+        text = "Hier lohnt sich ein zweiter Blick auf Handlung, Figuren und die zentralen Konflikte.";
+      }
+
+      app.innerHTML = `
+        <section class="card score-box">
+          <h2>Quiz abgeschlossen</h2>
+          <p><strong>Ergebnis:</strong> ${score} von ${mcCount} inhaltlichen Fragen richtig.</p>
+          <p class="small">${text}</p>
+          <div class="controls">
+            <button id="restartBtn" class="control-btn">Quiz neu starten</button>
+          </div>
+        </section>
+      `;
+
+      document.getElementById("restartBtn").addEventListener("click", () => {
+        currentIndex = 0;
+        score = 0;
+        renderQuestion();
+      });
+    }
+
+    renderQuestion();
+  </script>
+</body>
+</html>
